@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Math Legends </title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Math Legends ⚔️</title>
+
+<style>
+*{
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+margin:0;
+background:linear-gradient(135deg,#1e3c72,#2a5298);
+color:white;
+min-height:100vh;
+}
+
+.screen{display:none;}
+.active{
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+}
+
+.card{
+width:90%;
+max-width:500px;
+background:rgba(255,255,255,0.1);
+backdrop-filter:blur(15px);
+border-radius:20px;
+padding:30px;
+text-align:center;
+box-shadow:0 0 25px rgba(0,0,0,.3);
+}
+
+input,select,button{
+width:100%;
+padding:12px;
+margin:8px 0;
+border:none;
+border-radius:10px;
+font-size:16px;
+}
+
+button{cursor:pointer;font-weight:bold;}
+
+.startBtn{background:#00e676;}
+.leaderBtn{background:#ffc107;}
+.backBtn{background:#2196f3;}
+
+#question{
+font-size:42px;
+margin:30px 0;
+}
+
+.topBar{
+display:flex;
+justify-content:space-between;
+padding:20px;
+font-size:18px;
+}
+
+#countdown{
+font-size:90px;
+text-align:center;
+margin-top:150px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+<div class="card">
+
+<h1>⚔️ Math Legends</h1>
+
+<input id="playerName" placeholder="Enter your name">
+
+<select id="difficulty">
+<option value="easy">Easy</option>
+<option value="medium">Medium</option>
+<option value="hard">Hard</option>
+<option value="impossible">Impossible</option>
+</select>
+
+<select id="language" onchange="setLanguage()">
+<option value="en">English</option>
+<option value="ua">Українська 🇺🇦</option>
+<option value="de">Deutsch</option>
+<option value="fr">Français</option>
+<option value="es">Español</option>
+<option value="it">Italiano</option>
+<option value="pl">Polski</option>
+<option value="tr">Türkçe</option>
+<option value="ar">العربية</option>
+<option value="pt">Português</option>
+</select>
+
+<button class="startBtn" onclick="startGame()">Start Game</button>
+<button class="leaderBtn" onclick="openLeaderboard()">Leaderboard</button>
+
+</div>
+</div>
+
+<!-- COUNTDOWN -->
+<div id="countdownScreen" class="screen">
+<div id="countdown">5</div>
+</div>
+
+<!-- GAME -->
+<div id="gameScreen" class="screen">
+
+<div style="width:100%">
+
+<div class="topBar">
+<span id="timer">02:00</span>
+<span id="correctCount">0 Correct</span>
+<span id="streak">🔥 0</span>
+</div>
+
+<div style="text-align:center">
+
+<div id="question">?</div>
+
+<input id="answer"
+type="number"
+inputmode="numeric"
+pattern="[0-9]*"
+placeholder="Answer"
+style="max-width:300px">
+
+<button style="max-width:300px" onclick="submitAnswer()">Submit</button>
+
+</div>
+</div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leaderboardScreen" class="screen">
+<div class="card">
+
+<h2>🏆 Leaderboard</h2>
+
+<table id="leaderboardTable" style="width:100%;color:white;"></table>
+
+<button class="backBtn" onclick="goHome()">Back</button>
+
+</div>
+</div>
+
+<script>
+
+/* ---------- GAME VARIABLES ---------- */
+
+let playerName="",difficulty="",correct=0,answer=0,streak=0;
+let timer,secondsLeft=120;
+
+/* ---------- LANGUAGE (basic hook) ---------- */
+
+const langData = {
+en:{start:"Start Game",leaderboard:"Leaderboard",enter:"Enter name",answer:"Answer"},
+ua:{start:"Почати",leaderboard:"Лідери",enter:"Ім'я",answer:"Відповідь"},
+de:{start:"Start",leaderboard:"Tabelle",enter:"Name",answer:"Antwort"},
+fr:{start:"Démarrer",leaderboard:"Classement",enter:"Nom",answer:"Réponse"},
+es:{start:"Iniciar",leaderboard:"Ranking",enter:"Nombre",answer:"Respuesta"},
+it:{start:"Inizia",leaderboard:"Classifica",enter:"Nome",answer:"Risposta"},
+pl:{start:"Start",leaderboard:"Tabela",enter:"Imię",answer:"Odpowiedź"},
+tr:{start:"Başlat",leaderboard:"Sıralama",enter:"Ad",answer:"Cevap"},
+ar:{start:"ابدأ",leaderboard:"ترتيب",enter:"اسم",answer:"إجابة"},
+pt:{start:"Iniciar",leaderboard:"Ranking",enter:"Nome",answer:"Resposta"}
+};
+
+function setLanguage(){
+let l=document.getElementById("language").value;
+
+document.querySelector(".startBtn").innerText=langData[l].start;
+document.querySelector(".leaderBtn").innerText=langData[l].leaderboard;
+document.getElementById("playerName").placeholder=langData[l].enter;
+document.getElementById("answer").placeholder=langData[l].answer;
+}
+
+/* ---------- CORE ---------- */
+
+function showScreen(id){
+document.querySelectorAll(".screen")
+.forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+}
+
+function startGame(){
+
+playerName=document.getElementById("playerName").value.trim();
+if(!playerName){alert("Enter name");return;}
+
+difficulty=document.getElementById("difficulty").value;
+
+showScreen("countdownScreen");
+
+let c=5;
+let cd=setInterval(()=>{
+c--;
+document.getElementById("countdown").innerText=c;
+if(c<=0){clearInterval(cd);beginGame();}
+},1000);
+}
+
+function beginGame(){
+
+correct=0;
+streak=0;
+secondsLeft=120;
+
+showScreen("gameScreen");
+newQuestion();
+updateTimer();
+
+clearInterval(timer);
+
+timer=setInterval(()=>{
+secondsLeft--;
+updateTimer();
+if(secondsLeft<=0) finishGame();
+},1000);
+}
+
+function updateTimer(){
+let m=Math.floor(secondsLeft/60);
+let s=secondsLeft%60;
+document.getElementById("timer").innerText=
+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+/* ---------- QUESTION SYSTEM ---------- */
+
+function rand(min,max){
+return Math.floor(Math.random()*(max-min+1))+min;
+}
+
+function newQuestion(){
+
+let a,b,sym="+";
+
+if(difficulty==="easy"){a=rand(1,10);b=rand(1,10);answer=a+b;sym="+";}
+else if(difficulty==="medium"){a=rand(10,50);b=rand(1,25);answer=a-b;sym="-";}
+else if(difficulty==="hard"){a=rand(2,12);b=rand(2,12);answer=a*b;sym="×";}
+else{a=rand(20,99);b=rand(10,50);answer=a*b;sym="×";}
+
+document.getElementById("question").innerText=`${a} ${sym} ${b}`;
+
+let inp=document.getElementById("answer");
+inp.value="";
+inp.focus(); // ⭐ auto focus
+}
+
+/* ---------- INPUT FIXES ---------- */
+
+// block weird keys like e + -
+document.getElementById("answer").addEventListener("keydown",function(e){
+if(["e","+","-"].includes(e.key)){
+e.preventDefault();
+}
+});
+
+// Enter submits answer
+document.addEventListener("keydown",function(e){
+if(e.key==="Enter" &&
+document.getElementById("gameScreen").classList.contains("active")){
+submitAnswer();
+}
+});
+
+/* ---------- ANSWER ---------- */
+
+function submitAnswer(){
+
+let user=Number(document.getElementById("answer").value);
+
+if(user===answer){
+correct++;
+streak++;
+
+document.getElementById("correctCount").innerText=
+correct+" Correct";
+
+document.getElementById("streak").innerText=
+"🔥 "+streak;
+}
+else{
+streak=0;
+document.getElementById("streak").innerText="🔥 0";
+}
+
+newQuestion();
+}
+
+/* ---------- END GAME ---------- */
+
+function finishGame(){
+clearInterval(timer);
+
+alert("⚔️ Game Over\n"+playerName+"\nScore: "+correct);
+
+openLeaderboard();
+}
+
+/* ---------- LEADERBOARD ---------- */
+
+function saveScore(){
+
+let board=JSON.parse(localStorage.getItem("mathBoard")||"[]");
+
+board.push({
+name:playerName,
+correct:correct,
+difficulty:difficulty
+});
+
+board.sort((a,b)=>b.correct-a.correct);
+board=board.slice(0,100);
+
+localStorage.setItem("mathBoard",JSON.stringify(board));
+}
+
+function openLeaderboard(){
+
+showScreen("leaderboardScreen");
+
+let board=JSON.parse(localStorage.getItem("mathBoard")||"[]");
+
+let html="<tr><th>#</th><th>Name</th><th>Score</th><th>Level</th></tr>";
+
+board.forEach((p,i)=>{
+html+=`<tr>
+<td>${i+1}</td>
+<td>${p.name}</td>
+<td>${p.correct}</td>
+<td>${p.difficulty}</td>
+</tr>`;
+});
+
+document.getElementById("leaderboardTable").innerHTML=html;
+}
+
+function goHome(){
+showScreen("startScreen");
+}
+
+setLanguage();
+
+</script>
+
+</body>
+</html>
+    
+  </body>
+  
+</html>
